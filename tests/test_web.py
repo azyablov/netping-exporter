@@ -1,7 +1,6 @@
 """ASGI endpoint tests for ``/livez``, ``/readyz``, ``/metrics`` and the 500 handler."""
 
 import logging
-import time
 from collections.abc import AsyncIterator
 
 import httpx
@@ -17,6 +16,7 @@ from netping_exporter.web import create_app
 
 WEB_LOGGER = "netping_exporter.web"
 NAMES = [f"sensor{i}" for i in range(7)]
+FAKE_NOW = 10_000.0
 
 
 def make_records(specs: list[tuple[PollStatus, float]]) -> list[SensorPollRecord]:
@@ -28,10 +28,17 @@ def make_records(specs: list[tuple[PollStatus, float]]) -> list[SensorPollRecord
 
 
 @pytest.fixture
-def app() -> Starlette:
+def now(monkeypatch: pytest.MonkeyPatch) -> float:
+    """Pin ``time.monotonic`` in ``web`` so ``now - 1000`` stays positive on fresh CI VMs."""
+    monkeypatch.setattr("netping_exporter.web.time.monotonic", lambda: FAKE_NOW)
+    return FAKE_NOW
+
+
+@pytest.fixture
+def app(now: float) -> Starlette:
     application = create_app()
     application.state.cfg = Settings()  # defaults: 900s / 600s / 0.60
-    application.state.started_at = time.monotonic()
+    application.state.started_at = now
     application.state.poll_statuses = []
     return application
 
@@ -82,8 +89,7 @@ async def test_livez_no_counters(client: httpx.AsyncClient) -> None:
     assert resp.headers["cache-control"] == "no-store"
 
 
-async def test_livez_healthy(app: Starlette, client: httpx.AsyncClient) -> None:
-    now = time.monotonic()
+async def test_livez_healthy(app: Starlette, client: httpx.AsyncClient, now: float) -> None:
     app.state.poll_statuses = make_records([(PollStatus.OK, now - 10)] * 7)
     resp = await client.get("/livez")
     assert resp.status_code == 200
@@ -91,8 +97,7 @@ async def test_livez_healthy(app: Starlette, client: httpx.AsyncClient) -> None:
     assert resp.headers["cache-control"] == "no-store"
 
 
-async def test_livez_stale_counter(app: Starlette, client: httpx.AsyncClient) -> None:
-    now = time.monotonic()
+async def test_livez_stale_counter(app: Starlette, client: httpx.AsyncClient, now: float) -> None:
     app.state.poll_statuses = make_records(
         [(PollStatus.OK, now - 1000)] + [(PollStatus.OK, now - 10)] * 6
     )
@@ -104,8 +109,9 @@ async def test_livez_stale_counter(app: Starlette, client: httpx.AsyncClient) ->
     assert body["total"] == 7
 
 
-async def test_livez_unhealthy_ratio_exceeded(app: Starlette, client: httpx.AsyncClient) -> None:
-    now = time.monotonic()
+async def test_livez_unhealthy_ratio_exceeded(
+    app: Starlette, client: httpx.AsyncClient, now: float
+) -> None:
     # Started 700s ago: never-polled counters exceed 600s unhealthy window but not 900s stale.
     app.state.started_at = now - 700
     app.state.poll_statuses = make_records(
@@ -122,18 +128,20 @@ async def test_livez_unhealthy_ratio_exceeded(app: Starlette, client: httpx.Asyn
     assert body["total"] == 7
 
 
-async def test_livez_recent_start_is_healthy(app: Starlette, client: httpx.AsyncClient) -> None:
+async def test_livez_recent_start_is_healthy(
+    app: Starlette, client: httpx.AsyncClient, now: float
+) -> None:
     # Never-polled counters use ``started_at`` as the baseline, so a fresh start is healthy.
-    app.state.started_at = time.monotonic() - 10
+    app.state.started_at = now - 10
     app.state.poll_statuses = make_records([(PollStatus.NOTSTARTED, 0.0)] * 7)
     resp = await client.get("/livez")
     assert resp.status_code == 200
 
 
 async def test_livez_long_start_without_success_is_stale(
-    app: Starlette, client: httpx.AsyncClient
+    app: Starlette, client: httpx.AsyncClient, now: float
 ) -> None:
-    app.state.started_at = time.monotonic() - 1000
+    app.state.started_at = now - 1000
     app.state.poll_statuses = make_records([(PollStatus.NOTSTARTED, 0.0)] * 2)
     resp = await client.get("/livez")
     assert resp.status_code == 500
@@ -141,10 +149,9 @@ async def test_livez_long_start_without_success_is_stale(
 
 
 async def test_livez_falls_back_to_module_settings(
-    app: Starlette, client: httpx.AsyncClient
+    app: Starlette, client: httpx.AsyncClient, now: float
 ) -> None:
     del app.state.cfg
-    now = time.monotonic()
     app.state.poll_statuses = make_records([(PollStatus.OK, now - 10)] * 3)
     assert (await client.get("/livez")).status_code == 200
     assert (await client.get("/readyz")).status_code == 200
@@ -154,8 +161,10 @@ async def test_livez_falls_back_to_module_settings(
 
 
 @pytest.mark.parametrize("path", ["/livez", "/readyz", "/metrics"])
-async def test_head_allowed(app: Starlette, client: httpx.AsyncClient, path: str) -> None:
-    app.state.poll_statuses = make_records([(PollStatus.OK, time.monotonic())] * 7)
+async def test_head_allowed(
+    app: Starlette, client: httpx.AsyncClient, now: float, path: str
+) -> None:
+    app.state.poll_statuses = make_records([(PollStatus.OK, now)] * 7)
     resp = await client.head(path)
     assert resp.status_code == 200
 
