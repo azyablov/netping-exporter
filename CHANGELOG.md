@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0]
 
 ### Added
 - `GET` / `HEAD` `/livez` JSON liveness probe endpoint (`Cache-Control: no-store`): returns `200 OK` when healthy, or `500 Internal Server Error` (reporting `reason`, `stale_counters`, `unhealthy_count`, and `total`) when any configured sensor has not had a successful update within `NPE_LIVEZ_MAX_UPDATE_AGE_SECONDS` or when more than `NPE_STATUS_RATIO_THRESHOLD` of sensors remain in `NOK` / `NOTSTARTED` state for longer than `NPE_LIVEZ_UNHEALTHY_SECONDS`.
@@ -19,10 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Automatic HTTP response GZip compression (`GZipMiddleware`) for payloads `>= 500` bytes (including `/metrics`).
 - Fail-fast process termination (exit code `1`) when the background polling task aborts with an unexpected fatal error, triggering immediate Uvicorn shutdown instead of serving stale metrics.
 - Static type-checking support with `pyright` configured in `standard` mode for `src`.
+- Multi-stage `Dockerfile` (`python:3.14-slim`, `uv`, non-root `1000:1000` user) with all `NPE_*` and `NETPING_*` environment variable defaults documented, plus `.dockerignore`.
+- `docker-compose.yml` and a `kpt` package under `k8s/` (`Kptfile`, `setters.yaml`, `ConfigMap`, `Secret`, `Deployment` with `/livez` and `/readyz` probes and non-root security context, and `Service`) parameterizing `namespace`, `netping-host`, `poll-interval`, `netping-user`, `netping-password`, and `image-version` (defaulting to `latest`) via `apply-setters`.
+- GitHub Actions CI/CD workflow (`test-build-publish.yml`) running `flake8`, `black`, `pyright`, and `pytest` on pushes/PRs, and publishing multi-arch (`linux/amd64`, `linux/arm64`) container images to GHCR (`ghcr.io/<owner>/netping-exporter`) on `v*` version tags.
 
 ### Changed
 - Migrated HTTP server from `prometheus_client.start_http_server()` (threaded WSGI) to an async **Starlette + Uvicorn** ASGI server (`starlette` and `uvicorn` runtime dependencies), managing background NetPing sensor polling via ASGI `lifespan` startup and bounded graceful shutdown while preserving RFC 5424 syslog formatting (`log_config=None`) and suppressing probe access-log noise (`access_log=False`).
 - Scoped Prometheus metrics exposition strictly to `GET /metrics` (supporting Prometheus text and OpenMetrics content negotiation via `Accept`); unmapped paths (including `/`) now return `404 Not Found` instead of returning metrics on arbitrary paths.
+
+### Fixed
+- The installed `netping-exporter` console command now starts the exporter; it previously pointed to a non-existent `netping_exporter:main` entry point and failed on launch.
 
 ## [0.1.0] - 2026-12-20
 

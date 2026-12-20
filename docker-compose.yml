@@ -1,0 +1,27 @@
+services:
+  netping-exporter:
+    image: ghcr.io/azyablov/netping-exporter:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: netping-exporter
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${NPE_PROMETHEUS_PORT:-9090}:9090"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9090/livez', timeout=2)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

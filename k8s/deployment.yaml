@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netping-exporter
+  namespace: default # kpt-set: ${namespace}
+  labels:
+    app.kubernetes.io/name: netping-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: netping-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: netping-exporter
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: netping-exporter
+          image: ghcr.io/azyablov/netping-exporter:latest # kpt-set: ghcr.io/azyablov/netping-exporter:${image-version}
+          imagePullPolicy: Always
+          ports:
+            - name: http-metrics
+              containerPort: 9090
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: netping-exporter-config
+            - secretRef:
+                name: netping-exporter-secret
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: http-metrics
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http-metrics
+            periodSeconds: 15
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http-metrics
+            periodSeconds: 30
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

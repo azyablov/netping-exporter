@@ -1,0 +1,31 @@
+# Git & IDE metadata
+.git
+.github
+.vscode
+
+# Local secrets & environment overrides
+.env
+.env.*
+
+# Virtual environments & caches
+.venv
+venv
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+wheels/
+*.egg-info/
+
+# Tests, deployment manifests & docs not needed in production image
+tests/
+k8s/
+docker-compose.yml
+dev-lessons/
+AGENTS.md
+CHANGELOG.md

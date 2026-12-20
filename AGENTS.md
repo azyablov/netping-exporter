@@ -21,8 +21,8 @@ This project uses **`uv`** (`>=0.11.2`, `uv_build` backend) and targets **Python
 - **Install / sync dependencies**: `uv sync`
 - **Run exporter locally**: `uv run python -m netping_exporter`
 - **Format code**: `uv run black .` (line length `100`, target `py314`)
-- **Check formatting**: `uv run black --check src`
-- **Lint code**: `uv run flake8 src` (`max-line-length = 100`, `flake8-bugbear` `B` rules enabled)
+- **Check formatting**: `uv run black --check src tests`
+- **Lint code**: `uv run flake8 src tests` (`max-line-length = 100`, `flake8-bugbear` `B` rules enabled)
 - **Type-check code**: `uv run pyright src` (`typeCheckingMode = "standard"`)
 - **Run tests**: `uv run pytest` (use `pytest-asyncio` for async tests and `respx` to mock outbound `httpx` requests)
 
@@ -30,14 +30,14 @@ This project uses **`uv`** (`>=0.11.2`, `uv_build` backend) and targets **Python
 
 Every change must pass all static quality gates and tests (executed via `uv run`) before completion:
 
-1. **Formatting (`black`)**: Enforce `100`-character line length (`target-version = ["py314"]`) with `uv run black --check src` (and `tests` once added). Run `uv run black .` to auto-format.
-2. **Linting (`flake8` + `flake8-bugbear`)**: Check style and bugbear (`B`) rules with `uv run flake8 src` (and `tests` once added).
+1. **Formatting (`black`)**: Enforce `100`-character line length (`target-version = ["py314"]`) with `uv run black --check src tests`. Run `uv run black .` to auto-format.
+2. **Linting (`flake8` + `flake8-bugbear`)**: Check style and bugbear (`B`) rules with `uv run flake8 src tests`.
 3. **Static Type Checking (`pyright`)**: Verify type annotations in `standard` mode (`[tool.pyright]`) with `uv run pyright src`.
 4. **Automated Tests (`pytest`)**: Run unit and ASGI endpoint tests with `uv run pytest` (using `pytest-asyncio` for async loops/tasks, `respx` to mock outbound NetPing `httpx` calls, and in-memory ASGI clients for `/metrics`, `/livez`, and `/readyz` without real network I/O).
 
 Full verification command:
 ```zsh
-uv run black --check src && uv run flake8 src && uv run pyright src && uv run pytest
+uv run black --check src tests && uv run flake8 src tests && uv run pyright src && uv run pytest
 ```
 
 ## Coding Conventions

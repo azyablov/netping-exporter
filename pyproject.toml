@@ -1,6 +1,6 @@
 [project]
 name = "netping-exporter"
-version = "0.1.0"
+version = "0.2.0"
 description = "netping Prometheus exporter"
 readme = "README.md"
 authors = [
@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-netping-exporter = "netping_exporter:main"
+netping-exporter = "netping_exporter.__main__:run"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
@@ -33,6 +33,15 @@ target-version = ["py314"]
 [tool.pyright]
 typeCheckingMode = "standard"
 include = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--cov=netping_exporter --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.report]
+exclude_also = ['if __name__ == "__main__":']
 
 [dependency-groups]
 # uv installs dependency groups by default (unlike PEP 621 optional-dependencies
