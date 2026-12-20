@@ -1,6 +1,6 @@
 [project]
 name = "netping-exporter"
-version = "0.2.0"
+version = "0.2.1"
 description = "netping Prometheus exporter"
 readme = "README.md"
 authors = [

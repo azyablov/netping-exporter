@@ -5,7 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0]
+## [0.2.1] - 2026-12-20
+
+### Added
+- `README.md` documenting HTTP endpoints (`/metrics`, `/livez`, `/readyz`), `NPE_*` / `NETPING_*` environment variables, Docker Compose setup, Kubernetes `kpt` package rendering and deployment, and local development workflows.
+
+### Fixed
+- Pinned the monotonic clock in `/livez` and `/readyz` ASGI endpoint tests (`tests/test_web.py`) so relative timestamp offsets no longer go negative on freshly booted CI runners with less than 1,000 seconds of uptime.
+
+## [0.2.0] - 2026-12-20
 
 ### Added
 - `GET` / `HEAD` `/livez` JSON liveness probe endpoint (`Cache-Control: no-store`): returns `200 OK` when healthy, or `500 Internal Server Error` (reporting `reason`, `stale_counters`, `unhealthy_count`, and `total`) when any configured sensor has not had a successful update within `NPE_LIVEZ_MAX_UPDATE_AGE_SECONDS` or when more than `NPE_STATUS_RATIO_THRESHOLD` of sensors remain in `NOK` / `NOTSTARTED` state for longer than `NPE_LIVEZ_UNHEALTHY_SECONDS`.
@@ -37,3 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prometheus Gauge metrics exposition (`npe_up` and `npe_<sensor>_<unit>` gauges) via `prometheus-client`.
 - Environment-based configuration with `NPE_` prefix (`.env` support via `python-dotenv`) and CLI flag overrides (`--host`, `--port`, `--prometheus-port`, `--poll-interval`, `--timeout`, `--version`).
 - Structured RFC 5424 syslog logging to `stdout`.
+
+[unreleased]: https://github.com/azyablov/netping-exporter/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/azyablov/netping-exporter/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/azyablov/netping-exporter/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/azyablov/netping-exporter/releases/tag/v0.1.0
