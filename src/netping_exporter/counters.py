@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import List, Tuple
+from typing import List, Tuple, TypedDict
 
 
 # NetPing sensors uri_path
@@ -7,6 +7,18 @@ class SensorURIPathType(StrEnum):
     IO = "/io.cgi?io"
     THERMO = "/thermo.cgi?t"
     RELHUM = "/relhum.cgi?h"
+
+
+class PollStatus(StrEnum):
+    OK = "OK"
+    NOK = "NOK"
+    NOTSTARTED = "NOTSTARTED"
+
+
+class SensorPollRecord(TypedDict):
+    name: str
+    status: PollStatus
+    last_success_ts: float
 
 
 # ================= COUNTERS TAB =================

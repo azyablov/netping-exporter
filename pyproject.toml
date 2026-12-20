@@ -10,7 +10,10 @@ requires-python = ">=3.14"
 dependencies = [
     "httpx>=0.28.1",
     "prometheus-client>=0.26.0",
+    "pyright>=1.1.414",
     "python-dotenv>=1.2.4",
+    "starlette>=1.11.2",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
@@ -26,6 +29,10 @@ required-version = ">=0.11.2"
 [tool.black]
 line-length = 100
 target-version = ["py314"]
+
+[tool.pyright]
+typeCheckingMode = "standard"
+include = ["src"]
 
 [dependency-groups]
 # uv installs dependency groups by default (unlike PEP 621 optional-dependencies

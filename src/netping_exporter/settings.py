@@ -88,8 +88,17 @@ class Settings:
     timeout: float = field(default_factory=lambda: _env_float("TIMEOUT", 10.0))
     poll_interval: float = field(default_factory=lambda: _env_float("POLL_INTERVAL", 90.0))
 
-    # Prometheus metrics server fields
+    # Prometheus metrics & HTTP probe server fields
     prometheus_port: int = field(default_factory=lambda: _env_int("PROMETHEUS_PORT", 9090))
+    livez_max_update_age_seconds: float = field(
+        default_factory=lambda: _env_float("LIVEZ_MAX_UPDATE_AGE_SECONDS", 15 * 60.0)
+    )
+    livez_unhealthy_seconds: float = field(
+        default_factory=lambda: _env_float("LIVEZ_UNHEALTHY_SECONDS", 10 * 60.0)
+    )
+    status_ratio_threshold: float = field(
+        default_factory=lambda: _env_float("STATUS_RATIO_THRESHOLD", 0.60)
+    )
 
     def __post_init__(self) -> None:
         """Validate field values when passed directly via constructor kwargs."""
@@ -100,6 +109,20 @@ class Settings:
                 f"Must be one of {sorted(VALID_LOG_LEVELS)}."
             )
         object.__setattr__(self, "log_level", cast(LogLevel, level))
+
+        if self.livez_max_update_age_seconds <= 0:
+            raise ValueError(
+                f"livez_max_update_age_seconds must be > 0, got {self.livez_max_update_age_seconds}"
+            )
+        if self.livez_unhealthy_seconds <= 0:
+            raise ValueError(
+                f"livez_unhealthy_seconds must be > 0, got {self.livez_unhealthy_seconds}"
+            )
+        if not (0.0 <= self.status_ratio_threshold < 1.0):
+            raise ValueError(
+                "status_ratio_threshold must be in [0.0, 1.0), "
+                f"got {self.status_ratio_threshold}"
+            )
 
 
 settings = Settings()
