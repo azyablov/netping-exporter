@@ -11,3 +11,10 @@ wheels/
 
 # Dev Lessons
 dev-lessons/
+# Local environment & secrets
+.env
+.env.*
+
+# Test & coverage artifacts
+.pytest_cache/
+.coverage
